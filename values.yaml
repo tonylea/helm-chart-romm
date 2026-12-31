@@ -114,6 +114,20 @@ tolerations: []
 
 affinity: {}
 
+# The Service on RomM's port, 8080.
+service:
+  type: ClusterIP
+  annotations: {}
+
+# An Ingress to the web UI, laid out as helm create makes it; hosts is required when enabled.
+# Each host takes paths of path and pathType, for example Prefix; tls is a list of secretName and hosts.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  tls: []
+
 # A Gateway API HTTPRoute to the web UI.
 httpRoute:
   enabled: false

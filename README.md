@@ -13,7 +13,7 @@ The chart runs one replica:
 - The library volume at `/romm/library`, an empty directory unless another volume is given.
 - `config.yml` from the values, in a ConfigMap mounted read-only at `/romm/config`.
   The pod restarts when it changes.
-- A Service on RomM's port, 8080, and an optional Gateway API `HTTPRoute` to it.
+- A Service on RomM's port, 8080, and an optional Gateway API `HTTPRoute` or Ingress to it.
 - A start-up, liveness and readiness probe.
   Start-up and readiness use RomM's `/api/heartbeat`; liveness uses `/`, the static page nginx serves.
   Start-up gets 5 minutes, since the image waits for Valkey and runs the database migrations before RomM listens.
@@ -70,6 +70,13 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `nodeSelector` | none |
 | `tolerations` | none |
 | `affinity` | none |
+| `service.type` | `ClusterIP` |
+| `service.annotations` | none |
+| `ingress.enabled` | `false` |
+| `ingress.className` | none |
+| `ingress.annotations` | none |
+| `ingress.hosts` | none; required when enabled |
+| `ingress.tls` | none |
 | `httpRoute.enabled` | `false` |
 | `httpRoute.parentRefs` | none; required when enabled |
 | `httpRoute.hostnames` | none |
@@ -131,6 +138,26 @@ podSecurityContext:
 
 Volumes that already hold files written as root keep that owner.
 `fsGroup` changes a volume's group only where the storage class supports it, so such a volume may need its files changed by hand before RomM can write to them.
+
+`ingress` makes an Ingress to the Service when `enabled`, laid out as `helm create` makes it.
+Each of `hosts` has a `host` and `paths` of `path` and `pathType`, and `tls` is a list of `secretName` and `hosts`:
+
+```yaml
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: romm.example.invalid
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: romm-tls
+      hosts:
+        - romm.example.invalid
+```
+
+`httpRoute` and `ingress` are independent, and either, both or neither can be enabled.
 
 ## Requirements
 
