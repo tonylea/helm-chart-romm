@@ -1,5 +1,9 @@
 {{- range $claim := include "romm.claims" . | fromYamlArray }}
 {{- $persistence := index $.Values.persistence $claim.key }}
+{{- if eq (include "romm.claimMode" (dict "root" $ "claim" $claim)) "created" }}
+{{- if not (has $persistence.resourcePolicy (list "" "keep")) }}
+{{- fail (printf "persistence.%s.resourcePolicy must be empty or keep, not %s" $claim.key $persistence.resourcePolicy) }}
+{{- end }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -8,12 +12,17 @@ metadata:
   namespace: {{ $.Release.Namespace }}
   labels:
     {{- include "romm.labels" $ | nindent 4 }}
+  {{- if eq $persistence.resourcePolicy "keep" }}
+  annotations:
+    helm.sh/resource-policy: keep
+  {{- end }}
 spec:
-  accessModes: [ReadWriteOnce]
+  accessModes: [{{ join ", " $persistence.accessModes }}]
   {{- with $persistence.storageClassName }}
   storageClassName: {{ . }}
   {{- end }}
   resources:
     requests:
       storage: {{ $persistence.size }}
+{{- end }}
 {{- end }}

@@ -19,6 +19,7 @@
     "httproute",
     "IGDB",
     "kubeconform",
+    "LOGLEVEL",
     "mariadb",
     "MARIADB",
     "nindent",

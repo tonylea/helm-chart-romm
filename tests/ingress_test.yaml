@@ -1,0 +1,78 @@
+suite: Ingress
+release:
+  name: romm
+templates:
+  - templates/ingress.yaml
+tests:
+  - it: makes no Ingress by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: fails when enabled without hosts
+    set:
+      ingress.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: ingress.hosts is required when ingress is enabled
+
+  - it: routes each host's paths to the Service's http port
+    set:
+      ingress:
+        enabled: true
+        hosts:
+          - host: romm.example.invalid
+            paths:
+              - path: /
+                pathType: Prefix
+    asserts:
+      - notExists:
+          path: spec.ingressClassName
+      - notExists:
+          path: spec.tls
+      - notExists:
+          path: metadata.annotations
+      - equal:
+          path: spec.rules
+          value:
+            - host: romm.example.invalid
+              http:
+                paths:
+                  - path: /
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: romm
+                        port:
+                          name: http
+
+  - it: passes className, annotations and tls through
+    set:
+      ingress:
+        enabled: true
+        className: nginx
+        annotations:
+          example.invalid/body-size: 10g
+        hosts:
+          - host: romm.example.invalid
+            paths:
+              - path: /
+                pathType: Prefix
+        tls:
+          - secretName: romm-tls
+            hosts:
+              - romm.example.invalid
+    asserts:
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+      - equal:
+          path: metadata.annotations
+          value:
+            example.invalid/body-size: 10g
+      - equal:
+          path: spec.tls
+          value:
+            - secretName: romm-tls
+              hosts:
+                - romm.example.invalid

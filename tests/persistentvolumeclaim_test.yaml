@@ -84,3 +84,126 @@ tests:
           path: spec.resources.requests.storage
           value: 2Gi
         documentIndex: 2
+
+  - it: makes no claim for a volume that names an existing one
+    set:
+      persistence.resources.existingClaim: nfs-roms-resources
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: romm-assets
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: romm-redis-data
+        documentIndex: 1
+
+  - it: makes no claim at all when every volume names an existing one
+    set:
+      persistence.resources.existingClaim: nfs-resources
+      persistence.assets.existingClaim: nfs-assets
+      persistence.redisData.existingClaim: nfs-queue
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: makes no claim for the task queue when it isn't persisted
+    set:
+      persistence.redisData.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: romm-resources
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: romm-assets
+        documentIndex: 1
+
+  - it: fails when the task queue isn't persisted but names an existing claim
+    set:
+      persistence.redisData.enabled: false
+      persistence.redisData.existingClaim: nfs-queue
+    asserts:
+      - failedTemplate:
+          errorMessage: persistence.redisData.enabled is false, so persistence.redisData.existingClaim can't be set
+
+  - it: gives every claim ReadWriteOnce by default
+    asserts:
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 0
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 1
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 2
+
+  - it: changes only the access modes of the volume that sets them
+    set:
+      persistence.assets.accessModes: [ReadWriteMany]
+    asserts:
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 0
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteMany]
+        documentIndex: 1
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 2
+
+  - it: renders every access mode given
+    set:
+      persistence.resources.accessModes: [ReadWriteOnce, ReadOnlyMany]
+    asserts:
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce, ReadOnlyMany]
+        documentIndex: 0
+
+  - it: annotates no claim by default, so uninstalling deletes them
+    asserts:
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 0
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 1
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 2
+
+  - it: keeps only the claim whose resourcePolicy is keep
+    set:
+      persistence.assets.resourcePolicy: keep
+    asserts:
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/resource-policy: keep
+        documentIndex: 1
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 2
+
+  - it: fails on a resourcePolicy other than keep
+    set:
+      persistence.resources.resourcePolicy: retain
+    asserts:
+      - failedTemplate:
+          errorMessage: persistence.resources.resourcePolicy must be empty or keep, not retain

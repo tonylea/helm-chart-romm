@@ -6,7 +6,7 @@ metadata:
   labels:
     {{- include "romm.labels" . | nindent 4 }}
 spec:
-  # RomM's task queue is a Valkey inside the pod, and its claims are ReadWriteOnce, so the old pod stops before the new one starts.
+  # RomM's task queue is a Valkey inside the pod, so only one pod runs at a time, whatever the claims' access modes, and the old pod stops before the new one starts.
   replicas: 1
   strategy:
     type: Recreate
@@ -23,6 +23,14 @@ spec:
     spec:
       # A Service named romm would inject ROMM_PORT=tcp://..., which RomM reads as the port nginx listens on.
       enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: romm
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -51,7 +59,13 @@ spec:
                   key: {{ .Values.database.password.key }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
-              value: {{ $value | toString | quote }}
+              {{- if kindIs "string" $value }}
+              value: {{ $value | quote }}
+              {{- else if kindIs "map" $value }}
+              {{- toYaml $value | nindent 14 }}
+              {{- else }}
+              value: {{ $value | toJson | quote }}
+              {{- end }}
             {{- end }}
           {{- with .Values.envFromSecret }}
           envFrom:
@@ -61,24 +75,26 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # Start-up waits for Valkey and runs the database migrations before RomM listens, so it gets 5 minutes.
+          {{- with .Values.startupProbe }}
           startupProbe:
-            httpGet:
-              path: /api/heartbeat
-              port: http
-            periodSeconds: 10
-            failureThreshold: 30
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.livenessProbe }}
           livenessProbe:
-            httpGet:
-              path: /api/heartbeat
-              port: http
-            periodSeconds: 30
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
           readinessProbe:
-            httpGet:
-              path: /api/heartbeat
-              port: http
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             {{- range $claim := include "romm.claims" . | fromYamlArray }}
             - name: {{ $claim.suffix }}
@@ -90,6 +106,17 @@ spec:
             - name: config
               mountPath: /romm/config
               readOnly: true
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with .Values.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
@@ -97,11 +124,18 @@ spec:
       volumes:
         {{- range $claim := include "romm.claims" . | fromYamlArray }}
         - name: {{ $claim.suffix }}
+          {{- if eq (include "romm.claimMode" (dict "root" $ "claim" $claim)) "ephemeral" }}
+          emptyDir: {}
+          {{- else }}
           persistentVolumeClaim:
             claimName: {{ include "romm.claimName" (dict "root" $ "claim" $claim) }}
+          {{- end }}
         {{- end }}
         - name: library
           {{- toYaml (.Values.library.volume | default (dict "emptyDir" (dict))) | nindent 10 }}
         - name: config
           configMap:
             name: {{ .Release.Name }}-config
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}

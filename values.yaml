@@ -28,44 +28,112 @@ database:
 envFromSecret: ""
 
 # Any other RomM setting, by its variable name, for example ENABLE_SCHEDULED_RESCAN: true.
+# A string is passed as it is, and a number or boolean as its JSON text.
+# A map is the rest of the container's env entry, for example valueFrom with a secretKeyRef.
 env: {}
 
 # RomM's config.yml: exclusions, platform bindings, folder structure, scan priorities and EmulatorJS settings.
 # It's mounted read-only, so changes made in RomM's Library Management don't persist.
 config: {}
 
-resources:
-  requests:
-    cpu: 250m
-    memory: 512Mi
+resources: {}
 
-# ReadWriteOnce claims the chart owns.
+# Probes, each passed to the container as written, so any field can be set, and null leaves the probe out.
+# RomM's /api/heartbeat queries the database and lists the library, so only start-up and readiness use it.
+# Start-up waits for Valkey and runs the database migrations before RomM listens, so it gets 5 minutes.
+startupProbe:
+  httpGet:
+    path: /api/heartbeat
+    port: http
+  periodSeconds: 10
+  failureThreshold: 30
+
+# nginx's static page: the probe fails only when the container is gone, not when the database is down.
+livenessProbe:
+  httpGet:
+    path: /
+    port: http
+  periodSeconds: 30
+
+readinessProbe:
+  httpGet:
+    path: /api/heartbeat
+    port: http
+
+# Claims the chart owns, unless existingClaim names one made elsewhere, which is mounted instead and gets no claim from the chart.
 # Empty claimName names a claim <release>-<name>; an empty storageClassName uses the cluster's default class.
+# accessModes are those of the claim the chart makes; the pod stays at one replica whatever they are.
+# resourcePolicy keep puts helm.sh/resource-policy: keep on the claim, so Helm leaves it when the release no longer owns it.
+# Empty, the default, adds no annotation, and uninstalling the release deletes the claim and, with a Delete reclaim policy, its data.
 persistence:
   # /romm/resources: covers, screenshots and manuals fetched from the metadata sites.
+  # Uploads from the browser are staged here, under tmp/uploads, unless the env sets ROMM_TMP_PATH, so one bigger than its free space fails.
   resources:
+    existingClaim: ""
     claimName: ""
     size: 10Gi
     storageClassName: ""
+    accessModes: [ReadWriteOnce]
+    resourcePolicy: ""
   # /romm/assets: saves, save states and screenshots players upload.
   assets:
+    existingClaim: ""
     claimName: ""
     size: 10Gi
     storageClassName: ""
-  # /redis-data: the built-in Valkey's snapshot of queued and running tasks.
+    accessModes: [ReadWriteOnce]
+    resourcePolicy: ""
+  # /redis-data: the built-in Valkey's snapshot of logins, queued and running tasks, and downloaded metadata such as LaunchBox's.
+  # RomM fetches the metadata again with its scheduled or a manually started update.
+  # When enabled is false it's an emptyDir that goes with the pod, and existingClaim can't be set.
   redisData:
+    enabled: true
+    existingClaim: ""
     claimName: ""
     size: 1Gi
     storageClassName: ""
+    accessModes: [ReadWriteOnce]
+    resourcePolicy: ""
 
 # The ROM library, mounted at /romm/library: the folder holding roms/ and bios/.
 # volume is any Kubernetes volume source; empty uses an emptyDir.
 # RomM writes to it when ROMs are uploaded or deleted, so it's read-write unless readOnly is true.
+# With an empty volume, uploaded ROMs are lost when the pod is replaced.
 library:
   readOnly: false
   volume: {}
 
+# The pod's and the container's securityContext, passed through as written.
+# RomM's image runs as root and drops to its romm user, uid and gid 1000, for nginx; see the README.
+podSecurityContext: {}
+securityContext: {}
+
+# Volumes added to the pod and mounts added to the container, each a Kubernetes volume or volumeMount.
+extraVolumes: []
+extraVolumeMounts: []
+
+# Secrets, as a list of {name: ...}, to pull the image with.
+imagePullSecrets: []
+
+nodeSelector: {}
+
+tolerations: []
+
 affinity: {}
+
+# The Service on RomM's port, 8080.
+service:
+  type: ClusterIP
+  annotations: {}
+
+# An Ingress to the web UI, laid out as helm create makes it; hosts is required when enabled.
+# Each host takes paths of path and pathType, for example Prefix; tls is a list of secretName and hosts.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  tls: []
 
 # A Gateway API HTTPRoute to the web UI.
 httpRoute:

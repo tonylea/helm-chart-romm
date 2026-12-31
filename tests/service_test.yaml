@@ -13,7 +13,27 @@ tests:
               port: 8080
               targetPort: http
       - equal:
+          path: spec.type
+          value: ClusterIP
+      - notExists:
+          path: metadata.annotations
+      - equal:
           path: spec.selector
           value:
             app.kubernetes.io/name: romm
             app.kubernetes.io/instance: romm
+
+  - it: takes a type and annotations
+    set:
+      service:
+        type: LoadBalancer
+        annotations:
+          example.invalid/pool: media
+    asserts:
+      - equal:
+          path: spec.type
+          value: LoadBalancer
+      - equal:
+          path: metadata.annotations
+          value:
+            example.invalid/pool: media

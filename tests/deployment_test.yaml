@@ -96,6 +96,44 @@ tests:
             name: SCAN_WORKERS
             value: "2"
 
+  - it: passes the env of a values file as written, large numbers without an exponent
+    values:
+      - values/env.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[8]
+          value:
+            name: ENABLE_SCHEDULED_RESCAN
+            value: "true"
+      - equal:
+          path: spec.template.spec.containers[0].env[9]
+          value:
+            name: LOGLEVEL
+            value: DEBUG
+      - equal:
+          path: spec.template.spec.containers[0].env[10]
+          value:
+            name: MAX_UPLOAD_BYTES
+            value: "1073741824"
+      - equal:
+          path: spec.template.spec.containers[0].env[11]
+          value:
+            name: SCAN_WORKERS
+            value: "2"
+      - equal:
+          path: spec.template.spec.containers[0].env[12]
+          value:
+            name: SCREENSCRAPER_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: romm-metadata
+                key: screenscraper-password
+      - equal:
+          path: spec.template.spec.containers[0].env[13]
+          value:
+            name: SESSION_MAX_AGE_SECONDS
+            value: "2592000"
+
   - it: passes every key of envFromSecret
     set:
       envFromSecret: romm-metadata
@@ -106,7 +144,7 @@ tests:
             - secretRef:
                 name: romm-metadata
 
-  - it: probes /api/heartbeat, giving start-up 5 minutes
+  - it: probes /api/heartbeat for start-up and readiness, giving start-up 5 minutes, and / for liveness
     asserts:
       - equal:
           path: spec.template.spec.containers[0].startupProbe
@@ -120,21 +158,151 @@ tests:
           path: spec.template.spec.containers[0].livenessProbe
           value:
             httpGet:
-              path: /api/heartbeat
+              path: /
               port: http
             periodSeconds: 30
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.httpGet.path
           value: /api/heartbeat
 
-  - it: requests CPU and memory, with no limits
+  - it: passes a probe as given and leaves out one set to null
+    set:
+      livenessProbe:
+        httpGet:
+          path: /api/heartbeat
+        timeoutSeconds: 5
+      readinessProbe: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe
+          value:
+            httpGet:
+              path: /api/heartbeat
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  - it: sets no securityContext unless given
+    asserts:
+      - notExists:
+          path: spec.template.spec.securityContext
+      - notExists:
+          path: spec.template.spec.containers[0].securityContext
+
+  - it: passes the pod's and the container's securityContext through
+    set:
+      podSecurityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      securityContext:
+        allowPrivilegeEscalation: false
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+
+  - it: adds the extra volumes and mounts after the chart's own
+    set:
+      extraVolumes:
+        - name: ca
+          configMap:
+            name: ca-bundle
+      extraVolumeMounts:
+        - name: ca
+          mountPath: /etc/ssl/extra
+          readOnly: true
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[5]
+          value:
+            name: ca
+            configMap:
+              name: ca-bundle
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[5]
+          value:
+            name: ca
+            mountPath: /etc/ssl/extra
+            readOnly: true
+
+  - it: adds no volume or mount by default
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.volumes
+          count: 5
+      - lengthEqual:
+          path: spec.template.spec.containers[0].volumeMounts
+          count: 5
+
+  - it: sets no scheduling or pull settings unless given
+    asserts:
+      - notExists:
+          path: spec.template.spec.imagePullSecrets
+      - notExists:
+          path: spec.template.spec.nodeSelector
+      - notExists:
+          path: spec.template.spec.tolerations
+
+  - it: passes imagePullSecrets, nodeSelector and tolerations through
+    set:
+      imagePullSecrets:
+        - name: registry
+      nodeSelector:
+        tier: fast
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: media
+          effect: NoSchedule
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: registry
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            tier: fast
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: dedicated
+              operator: Equal
+              value: media
+              effect: NoSchedule
+
+  - it: sets no resources by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].resources
+
+  - it: renders the requests and limits given
+    set:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
     asserts:
       - equal:
           path: spec.template.spec.containers[0].resources
           value:
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
 
   - it: mounts the claims, an empty library and config.yml read-only
     asserts:
@@ -245,3 +413,58 @@ tests:
       - equal:
           path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].key
           value: example.com/zone
+
+  - it: mounts the existing claims it's named, over claimName
+    set:
+      persistence.resources.existingClaim: nfs-resources
+      persistence.resources.claimName: romm-covers
+      persistence.assets.existingClaim: nfs-assets
+      persistence.redisData.existingClaim: local-queue
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0]
+          value:
+            name: resources
+            persistentVolumeClaim:
+              claimName: nfs-resources
+      - equal:
+          path: spec.template.spec.volumes[1]
+          value:
+            name: assets
+            persistentVolumeClaim:
+              claimName: nfs-assets
+      - equal:
+          path: spec.template.spec.volumes[2]
+          value:
+            name: redis-data
+            persistentVolumeClaim:
+              claimName: local-queue
+
+  - it: keeps the task queue in an emptyDir when it isn't persisted, still mounted
+    set:
+      persistence.redisData.enabled: false
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[2]
+          value:
+            name: redis-data
+            emptyDir: {}
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[2]
+          value:
+            name: redis-data
+            mountPath: /redis-data
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: romm-resources
+      - equal:
+          path: spec.template.spec.volumes[1].persistentVolumeClaim.claimName
+          value: romm-assets
+
+  - it: fails when the task queue isn't persisted but names an existing claim
+    set:
+      persistence.redisData.enabled: false
+      persistence.redisData.existingClaim: local-queue
+    asserts:
+      - failedTemplate:
+          errorMessage: persistence.redisData.enabled is false, so persistence.redisData.existingClaim can't be set
