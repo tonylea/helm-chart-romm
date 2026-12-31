@@ -14,7 +14,8 @@ The chart runs one replica:
 - `config.yml` from the values, in a ConfigMap mounted read-only at `/romm/config`.
   The pod restarts when it changes.
 - A Service on RomM's port, 8080, and an optional Gateway API `HTTPRoute` to it.
-- A start-up, liveness and readiness probe on RomM's `/api/heartbeat`.
+- A start-up, liveness and readiness probe.
+  Start-up and readiness use RomM's `/api/heartbeat`; liveness uses `/`, the static page nginx serves.
   Start-up gets 5 minutes, since the image waits for Valkey and runs the database migrations before RomM listens.
 
 RomM needs a database server, which the chart doesn't deploy.
@@ -40,6 +41,9 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `env` | none |
 | `config` | none |
 | `resources` | none |
+| `startupProbe` | `/api/heartbeat` every 10 seconds, failing after 30 attempts |
+| `livenessProbe` | `/` every 30 seconds |
+| `readinessProbe` | `/api/heartbeat` |
 | `persistence.resources.existingClaim` | none |
 | `persistence.resources.claimName` | `<release>-resources` |
 | `persistence.resources.size` | `10Gi` |
@@ -86,6 +90,10 @@ env:
 
 `config` is written as RomM's [`config.yml`](https://docs.romm.app/latest/reference/configuration-file/): exclusions, platform bindings and versions, folder structure, scan priorities and EmulatorJS settings.
 It's mounted read-only, so changes made in RomM's Library Management don't persist past a restart; change the values instead.
+
+Each probe is passed to the container as written, so any field can be overridden; `null` leaves that probe out.
+`/api/heartbeat` queries the database and lists the library, so as a liveness check it would get RomM killed during a database outage; liveness uses `/` instead.
+The trade-off is that liveness won't notice a backend that hangs without exiting, which readiness takes out of the Service but doesn't restart.
 
 `library.volume` is any Kubernetes volume source, holding RomM's [folder structure](https://docs.romm.app/latest/getting-started/folder-structure/), for example `roms/{platform}` and `bios/{platform}`.
 RomM writes to it when ROMs are uploaded or deleted, so it's read-write unless `library.readOnly` is `true`.

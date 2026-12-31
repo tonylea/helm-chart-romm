@@ -67,22 +67,18 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # Start-up waits for Valkey and runs the database migrations before RomM listens, so it gets 5 minutes.
+          {{- with .Values.startupProbe }}
           startupProbe:
-            httpGet:
-              path: /api/heartbeat
-              port: http
-            periodSeconds: 10
-            failureThreshold: 30
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.livenessProbe }}
           livenessProbe:
-            httpGet:
-              path: /api/heartbeat
-              port: http
-            periodSeconds: 30
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
           readinessProbe:
-            httpGet:
-              path: /api/heartbeat
-              port: http
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- with .Values.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

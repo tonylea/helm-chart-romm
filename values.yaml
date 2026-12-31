@@ -38,6 +38,28 @@ config: {}
 
 resources: {}
 
+# Probes, each passed to the container as written, so any field can be set, and null leaves the probe out.
+# RomM's /api/heartbeat queries the database and lists the library, so only start-up and readiness use it.
+# Start-up waits for Valkey and runs the database migrations before RomM listens, so it gets 5 minutes.
+startupProbe:
+  httpGet:
+    path: /api/heartbeat
+    port: http
+  periodSeconds: 10
+  failureThreshold: 30
+
+# nginx's static page: the probe fails only when the container is gone, not when the database is down.
+livenessProbe:
+  httpGet:
+    path: /
+    port: http
+  periodSeconds: 30
+
+readinessProbe:
+  httpGet:
+    path: /api/heartbeat
+    port: http
+
 # Claims the chart owns, unless existingClaim names one made elsewhere, which is mounted instead and gets no claim from the chart.
 # Empty claimName names a claim <release>-<name>; an empty storageClassName uses the cluster's default class.
 # accessModes are those of the claim the chart makes; the pod stays at one replica whatever they are.

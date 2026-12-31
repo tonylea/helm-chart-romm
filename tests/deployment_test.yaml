@@ -144,7 +144,7 @@ tests:
             - secretRef:
                 name: romm-metadata
 
-  - it: probes /api/heartbeat, giving start-up 5 minutes
+  - it: probes /api/heartbeat for start-up and readiness, giving start-up 5 minutes, and / for liveness
     asserts:
       - equal:
           path: spec.template.spec.containers[0].startupProbe
@@ -158,12 +158,31 @@ tests:
           path: spec.template.spec.containers[0].livenessProbe
           value:
             httpGet:
-              path: /api/heartbeat
+              path: /
               port: http
             periodSeconds: 30
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.httpGet.path
           value: /api/heartbeat
+
+  - it: passes a probe as given and leaves out one set to null
+    set:
+      livenessProbe:
+        httpGet:
+          path: /api/heartbeat
+        timeoutSeconds: 5
+      readinessProbe: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe
+          value:
+            httpGet:
+              path: /api/heartbeat
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe
 
   - it: sets no resources by default
     asserts:
