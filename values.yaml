@@ -105,6 +105,13 @@ securityContext: {}
 extraVolumes: []
 extraVolumeMounts: []
 
+# Secrets, as a list of {name: ...}, to pull the image with.
+imagePullSecrets: []
+
+nodeSelector: {}
+
+tolerations: []
+
 affinity: {}
 
 # A Gateway API HTTPRoute to the web UI.

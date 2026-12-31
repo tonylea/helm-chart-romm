@@ -244,6 +244,43 @@ tests:
           path: spec.template.spec.containers[0].volumeMounts
           count: 5
 
+  - it: sets no scheduling or pull settings unless given
+    asserts:
+      - notExists:
+          path: spec.template.spec.imagePullSecrets
+      - notExists:
+          path: spec.template.spec.nodeSelector
+      - notExists:
+          path: spec.template.spec.tolerations
+
+  - it: passes imagePullSecrets, nodeSelector and tolerations through
+    set:
+      imagePullSecrets:
+        - name: registry
+      nodeSelector:
+        disktype: ssd
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: media
+          effect: NoSchedule
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: registry
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            disktype: ssd
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: dedicated
+              operator: Equal
+              value: media
+              effect: NoSchedule
+
   - it: sets no resources by default
     asserts:
       - notExists:

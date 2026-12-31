@@ -66,6 +66,9 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `securityContext` | none |
 | `extraVolumes` | none |
 | `extraVolumeMounts` | none |
+| `imagePullSecrets` | none |
+| `nodeSelector` | none |
+| `tolerations` | none |
 | `affinity` | none |
 | `httpRoute.enabled` | `false` |
 | `httpRoute.parentRefs` | none; required when enabled |
