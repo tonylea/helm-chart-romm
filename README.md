@@ -39,7 +39,7 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `envFromSecret` | none |
 | `env` | none |
 | `config` | none |
-| `resources` | requests `cpu: 250m`, `memory: 512Mi`; no limits |
+| `resources` | none |
 | `persistence.resources.existingClaim` | none |
 | `persistence.resources.claimName` | `<release>-resources` |
 | `persistence.resources.size` | `10Gi` |

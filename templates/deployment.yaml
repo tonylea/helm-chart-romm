@@ -77,8 +77,10 @@ spec:
             httpGet:
               path: /api/heartbeat
               port: http
+          {{- with .Values.resources }}
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             {{- range $claim := include "romm.claims" . | fromYamlArray }}
             - name: {{ $claim.suffix }}

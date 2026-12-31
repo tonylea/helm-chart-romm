@@ -34,10 +34,7 @@ env: {}
 # It's mounted read-only, so changes made in RomM's Library Management don't persist.
 config: {}
 
-resources:
-  requests:
-    cpu: 250m
-    memory: 512Mi
+resources: {}
 
 # Claims the chart owns, unless existingClaim names one made elsewhere, which is mounted instead and gets no claim from the chart.
 # Empty claimName names a claim <release>-<name>; an empty storageClassName uses the cluster's default class.
