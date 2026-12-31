@@ -6,7 +6,7 @@ metadata:
   labels:
     {{- include "romm.labels" . | nindent 4 }}
 spec:
-  # RomM's task queue is a Valkey inside the pod, and its claims are ReadWriteOnce, so the old pod stops before the new one starts.
+  # RomM's task queue is a Valkey inside the pod, so only one pod runs at a time, whatever the claims' access modes, and the old pod stops before the new one starts.
   replicas: 1
   strategy:
     type: Recreate

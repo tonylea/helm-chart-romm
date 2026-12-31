@@ -10,7 +10,7 @@ metadata:
   labels:
     {{- include "romm.labels" $ | nindent 4 }}
 spec:
-  accessModes: [ReadWriteOnce]
+  accessModes: [{{ join ", " $persistence.accessModes }}]
   {{- with $persistence.storageClassName }}
   storageClassName: {{ . }}
   {{- end }}

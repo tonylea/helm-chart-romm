@@ -131,3 +131,44 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: persistence.redisData.enabled is false, so persistence.redisData.existingClaim can't be set
+
+  - it: gives every claim ReadWriteOnce by default
+    asserts:
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 0
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 1
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 2
+
+  - it: changes only the access modes of the volume that sets them
+    set:
+      persistence.assets.accessModes: [ReadWriteMany]
+    asserts:
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 0
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteMany]
+        documentIndex: 1
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+        documentIndex: 2
+
+  - it: renders every access mode given
+    set:
+      persistence.resources.accessModes: [ReadWriteOnce, ReadOnlyMany]
+    asserts:
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce, ReadOnlyMany]
+        documentIndex: 0
