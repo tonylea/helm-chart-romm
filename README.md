@@ -62,6 +62,8 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `persistence.redisData.accessModes` | `[ReadWriteOnce]` |
 | `library.readOnly` | `false` |
 | `library.volume` | an `emptyDir` |
+| `podSecurityContext` | none |
+| `securityContext` | none |
 | `affinity` | none |
 | `httpRoute.enabled` | `false` |
 | `httpRoute.parentRefs` | none; required when enabled |
@@ -109,6 +111,19 @@ Each `persistence` entry's `existingClaim` names a PersistentVolumeClaim made el
 
 `enabled: false` together with `existingClaim` fails the render.
 `resources` and `assets` have no such switch, since they hold data that shouldn't vanish with the pod.
+
+`podSecurityContext` and `securityContext` are the pod's and the container's `securityContext`, passed through as written; the chart sets neither.
+The image creates a `romm` user and group, both 1000, and owns `/romm` and `/redis-data` by them, and it starts nginx as that user when it runs as root, so it can also run as 1000 from the start:
+
+```yaml
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+```
+
+Volumes that already hold files written as root keep that owner.
+`fsGroup` changes a volume's group only where the storage class supports it, so such a volume may need its files changed by hand before RomM can write to them.
 
 ## Requirements
 

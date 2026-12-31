@@ -96,6 +96,11 @@ library:
   readOnly: false
   volume: {}
 
+# The pod's and the container's securityContext, passed through as written.
+# RomM's image runs as root and drops to its romm user, uid and gid 1000, for nginx; see the README.
+podSecurityContext: {}
+securityContext: {}
+
 affinity: {}
 
 # A Gateway API HTTPRoute to the web UI.
