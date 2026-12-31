@@ -97,8 +97,12 @@ spec:
       volumes:
         {{- range $claim := include "romm.claims" . | fromYamlArray }}
         - name: {{ $claim.suffix }}
+          {{- if eq (include "romm.claimMode" (dict "root" $ "claim" $claim)) "ephemeral" }}
+          emptyDir: {}
+          {{- else }}
           persistentVolumeClaim:
             claimName: {{ include "romm.claimName" (dict "root" $ "claim" $claim) }}
+          {{- end }}
         {{- end }}
         - name: library
           {{- toYaml (.Values.library.volume | default (dict "emptyDir" (dict))) | nindent 10 }}

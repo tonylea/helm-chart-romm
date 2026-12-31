@@ -23,7 +23,22 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
   mountPath: /redis-data
 {{- end }}
 
+{{- define "romm.claimMode" -}}
+{{- $persistence := index .root.Values.persistence .claim.key -}}
+{{- $ephemeral := eq (toString $persistence.enabled) "false" -}}
+{{- if and $ephemeral $persistence.existingClaim -}}
+{{- fail (printf "persistence.%s.enabled is false, so persistence.%s.existingClaim can't be set" .claim.key .claim.key) -}}
+{{- end -}}
+{{- if $persistence.existingClaim -}}
+existing
+{{- else if $ephemeral -}}
+ephemeral
+{{- else -}}
+created
+{{- end -}}
+{{- end }}
+
 {{- define "romm.claimName" -}}
 {{- $persistence := index .root.Values.persistence .claim.key -}}
-{{ $persistence.claimName | default (printf "%s-%s" .root.Release.Name .claim.suffix) }}
+{{ $persistence.existingClaim | default $persistence.claimName | default (printf "%s-%s" .root.Release.Name .claim.suffix) }}
 {{- end }}

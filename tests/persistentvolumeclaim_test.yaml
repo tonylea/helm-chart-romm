@@ -84,3 +84,50 @@ tests:
           path: spec.resources.requests.storage
           value: 2Gi
         documentIndex: 2
+
+  - it: makes no claim for a volume that names an existing one
+    set:
+      persistence.resources.existingClaim: nfs-roms-resources
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: romm-assets
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: romm-redis-data
+        documentIndex: 1
+
+  - it: makes no claim at all when every volume names an existing one
+    set:
+      persistence.resources.existingClaim: nfs-resources
+      persistence.assets.existingClaim: nfs-assets
+      persistence.redisData.existingClaim: nfs-queue
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: makes no claim for the task queue when it isn't persisted
+    set:
+      persistence.redisData.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: romm-resources
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: romm-assets
+        documentIndex: 1
+
+  - it: fails when the task queue isn't persisted but names an existing claim
+    set:
+      persistence.redisData.enabled: false
+      persistence.redisData.existingClaim: nfs-queue
+    asserts:
+      - failedTemplate:
+          errorMessage: persistence.redisData.enabled is false, so persistence.redisData.existingClaim can't be set

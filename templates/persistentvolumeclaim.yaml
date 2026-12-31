@@ -1,5 +1,6 @@
 {{- range $claim := include "romm.claims" . | fromYamlArray }}
 {{- $persistence := index $.Values.persistence $claim.key }}
+{{- if eq (include "romm.claimMode" (dict "root" $ "claim" $claim)) "created" }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -16,4 +17,5 @@ spec:
   resources:
     requests:
       storage: {{ $persistence.size }}
+{{- end }}
 {{- end }}

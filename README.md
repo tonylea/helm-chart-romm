@@ -7,8 +7,9 @@ The chart runs one replica:
 
 - A Deployment that stops the old pod before starting the new one.
   RomM's task queue is a Valkey inside the pod, and its claims are `ReadWriteOnce`.
-- A PersistentVolumeClaim each for `/romm/resources` (fetched covers, screenshots and manuals), `/romm/assets` (uploaded saves and states) and `/redis-data` (the task queue).
+- A PersistentVolumeClaim each for `/romm/resources` (fetched covers, screenshots and manuals), `/romm/assets` (uploaded saves and states) and `/redis-data` (the built-in Valkey's logins, tasks and downloaded metadata).
   They're ordinary claims the chart owns, so their sizes can be raised in the values; most storage classes allow claims to grow but not shrink.
+  Each can instead be a claim made elsewhere, and `/redis-data` can be dropped to an `emptyDir`.
 - The library volume at `/romm/library`, an empty directory unless another volume is given.
 - `config.yml` from the values, in a ConfigMap mounted read-only at `/romm/config`.
   The pod restarts when it changes.
@@ -39,12 +40,16 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `env` | none |
 | `config` | none |
 | `resources` | requests `cpu: 250m`, `memory: 512Mi`; no limits |
+| `persistence.resources.existingClaim` | none |
 | `persistence.resources.claimName` | `<release>-resources` |
 | `persistence.resources.size` | `10Gi` |
 | `persistence.resources.storageClassName` | the cluster's default class |
+| `persistence.assets.existingClaim` | none |
 | `persistence.assets.claimName` | `<release>-assets` |
 | `persistence.assets.size` | `10Gi` |
 | `persistence.assets.storageClassName` | the cluster's default class |
+| `persistence.redisData.enabled` | `true` |
+| `persistence.redisData.existingClaim` | none |
 | `persistence.redisData.claimName` | `<release>-redis-data` |
 | `persistence.redisData.size` | `1Gi` |
 | `persistence.redisData.storageClassName` | the cluster's default class |
@@ -71,11 +76,23 @@ It's mounted read-only, so changes made in RomM's Library Management don't persi
 `library.volume` is any Kubernetes volume source, holding RomM's [folder structure](https://docs.romm.app/latest/getting-started/folder-structure/), for example `roms/{platform}` and `bios/{platform}`.
 RomM writes to it when ROMs are uploaded or deleted, so it's read-write unless `library.readOnly` is `true`.
 
+Each `persistence` entry's `existingClaim` names a PersistentVolumeClaim made elsewhere, such as one on NFS, which the pod mounts; the chart then makes no claim for that volume, and `claimName`, `size` and `storageClassName` are unused.
+`claimName` is only the name of the claim the chart makes.
+
+`persistence.redisData.enabled: false` makes `/redis-data` an `emptyDir` and the chart makes no claim for it; the volume goes with the pod, so what the Valkey holds is lost whenever the pod is replaced:
+
+- Logins: everyone has to sign in again.
+- Running and queued tasks.
+- Downloaded metadata such as LaunchBox's, which comes back only when its scheduled update runs or one is started by hand.
+
+`enabled: false` together with `existingClaim` fails the render.
+`resources` and `assets` have no such switch, since they hold data that shouldn't vanish with the pod.
+
 ## Requirements
 
 - A MariaDB, MySQL or PostgreSQL server, with a database and a user for RomM.
 - The auth key's and the database password's Secrets.
-- A storage class for the claims, the cluster's default unless named.
+- A storage class for the claims the chart makes, the cluster's default unless named.
 - The Gateway API's `HTTPRoute` CRD, when `httpRoute.enabled` is set.
 
 ## Usage

@@ -39,21 +39,27 @@ resources:
     cpu: 250m
     memory: 512Mi
 
-# ReadWriteOnce claims the chart owns.
+# ReadWriteOnce claims the chart owns, unless existingClaim names one made elsewhere, which is mounted instead and gets no claim from the chart.
 # Empty claimName names a claim <release>-<name>; an empty storageClassName uses the cluster's default class.
 persistence:
   # /romm/resources: covers, screenshots and manuals fetched from the metadata sites.
   resources:
+    existingClaim: ""
     claimName: ""
     size: 10Gi
     storageClassName: ""
   # /romm/assets: saves, save states and screenshots players upload.
   assets:
+    existingClaim: ""
     claimName: ""
     size: 10Gi
     storageClassName: ""
-  # /redis-data: the built-in Valkey's snapshot of queued and running tasks.
+  # /redis-data: the built-in Valkey's snapshot of logins, queued and running tasks, and downloaded metadata such as LaunchBox's.
+  # RomM fetches the metadata again with its scheduled or a manually started update.
+  # When enabled is false it's an emptyDir that goes with the pod, and existingClaim can't be set.
   redisData:
+    enabled: true
+    existingClaim: ""
     claimName: ""
     size: 1Gi
     storageClassName: ""

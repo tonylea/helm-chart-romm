@@ -245,3 +245,58 @@ tests:
       - equal:
           path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].key
           value: example.com/zone
+
+  - it: mounts the existing claims it's named, over claimName
+    set:
+      persistence.resources.existingClaim: nfs-resources
+      persistence.resources.claimName: romm-covers
+      persistence.assets.existingClaim: nfs-assets
+      persistence.redisData.existingClaim: local-queue
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0]
+          value:
+            name: resources
+            persistentVolumeClaim:
+              claimName: nfs-resources
+      - equal:
+          path: spec.template.spec.volumes[1]
+          value:
+            name: assets
+            persistentVolumeClaim:
+              claimName: nfs-assets
+      - equal:
+          path: spec.template.spec.volumes[2]
+          value:
+            name: redis-data
+            persistentVolumeClaim:
+              claimName: local-queue
+
+  - it: keeps the task queue in an emptyDir when it isn't persisted, still mounted
+    set:
+      persistence.redisData.enabled: false
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[2]
+          value:
+            name: redis-data
+            emptyDir: {}
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[2]
+          value:
+            name: redis-data
+            mountPath: /redis-data
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: romm-resources
+      - equal:
+          path: spec.template.spec.volumes[1].persistentVolumeClaim.claimName
+          value: romm-assets
+
+  - it: fails when the task queue isn't persisted but names an existing claim
+    set:
+      persistence.redisData.enabled: false
+      persistence.redisData.existingClaim: local-queue
+    asserts:
+      - failedTemplate:
+          errorMessage: persistence.redisData.enabled is false, so persistence.redisData.existingClaim can't be set
