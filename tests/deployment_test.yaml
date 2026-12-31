@@ -258,7 +258,7 @@ tests:
       imagePullSecrets:
         - name: registry
       nodeSelector:
-        disktype: ssd
+        tier: fast
       tolerations:
         - key: dedicated
           operator: Equal
@@ -272,7 +272,7 @@ tests:
       - equal:
           path: spec.template.spec.nodeSelector
           value:
-            disktype: ssd
+            tier: fast
       - equal:
           path: spec.template.spec.tolerations
           value:
