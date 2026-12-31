@@ -101,6 +101,10 @@ library:
 podSecurityContext: {}
 securityContext: {}
 
+# Volumes added to the pod and mounts added to the container, each a Kubernetes volume or volumeMount.
+extraVolumes: []
+extraVolumeMounts: []
+
 affinity: {}
 
 # A Gateway API HTTPRoute to the web UI.

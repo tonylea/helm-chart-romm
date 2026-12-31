@@ -211,6 +211,39 @@ tests:
           value:
             allowPrivilegeEscalation: false
 
+  - it: adds the extra volumes and mounts after the chart's own
+    set:
+      extraVolumes:
+        - name: ca
+          configMap:
+            name: ca-bundle
+      extraVolumeMounts:
+        - name: ca
+          mountPath: /etc/ssl/extra
+          readOnly: true
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[5]
+          value:
+            name: ca
+            configMap:
+              name: ca-bundle
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[5]
+          value:
+            name: ca
+            mountPath: /etc/ssl/extra
+            readOnly: true
+
+  - it: adds no volume or mount by default
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.volumes
+          count: 5
+      - lengthEqual:
+          path: spec.template.spec.containers[0].volumeMounts
+          count: 5
+
   - it: sets no resources by default
     asserts:
       - notExists:

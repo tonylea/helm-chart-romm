@@ -102,6 +102,9 @@ spec:
             - name: config
               mountPath: /romm/config
               readOnly: true
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
       {{- with .Values.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
@@ -121,3 +124,6 @@ spec:
         - name: config
           configMap:
             name: {{ .Release.Name }}-config
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}

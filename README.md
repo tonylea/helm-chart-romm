@@ -64,6 +64,8 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `library.volume` | an `emptyDir` |
 | `podSecurityContext` | none |
 | `securityContext` | none |
+| `extraVolumes` | none |
+| `extraVolumeMounts` | none |
 | `affinity` | none |
 | `httpRoute.enabled` | `false` |
 | `httpRoute.parentRefs` | none; required when enabled |
@@ -111,6 +113,8 @@ Each `persistence` entry's `existingClaim` names a PersistentVolumeClaim made el
 
 `enabled: false` together with `existingClaim` fails the render.
 `resources` and `assets` have no such switch, since they hold data that shouldn't vanish with the pod.
+
+`extraVolumes` and `extraVolumeMounts` add Kubernetes volumes to the pod and volume mounts to the container, after the chart's own, for example a CA bundle from a ConfigMap.
 
 `podSecurityContext` and `securityContext` are the pod's and the container's `securityContext`, passed through as written; the chart sets neither.
 The image creates a `romm` user and group, both 1000, and owns `/romm` and `/redis-data` by them, and it starts nginx as that user when it runs as root, so it can also run as 1000 from the start:
