@@ -28,6 +28,8 @@ database:
 envFromSecret: ""
 
 # Any other RomM setting, by its variable name, for example ENABLE_SCHEDULED_RESCAN: true.
+# A string is passed as it is, and a number or boolean as its JSON text.
+# A map is the rest of the container's env entry, for example valueFrom with a secretKeyRef.
 env: {}
 
 # RomM's config.yml: exclusions, platform bindings, folder structure, scan priorities and EmulatorJS settings.

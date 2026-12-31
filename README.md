@@ -72,6 +72,17 @@ The database and user have to exist; RomM creates its tables on start-up.
 
 `envFromSecret` names a Secret whose keys are RomM variable names, all passed to RomM: the place for metadata providers' keys, such as `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` or `SCREENSCRAPER_PASSWORD`.
 `env` sets any other [RomM variable](https://docs.romm.app/latest/reference/environment-variables/) by name, for example `ENABLE_SCHEDULED_RESCAN: true`.
+A string is passed as it is, and a number or boolean as its JSON text, so `SESSION_MAX_AGE_SECONDS: 2592000` reaches RomM as `2592000`.
+A map is the rest of the container's `env` entry, so a variable can come from a Secret:
+
+```yaml
+env:
+  IGDB_CLIENT_ID:
+    valueFrom:
+      secretKeyRef:
+        name: romm-metadata
+        key: igdb-client-id
+```
 
 `config` is written as RomM's [`config.yml`](https://docs.romm.app/latest/reference/configuration-file/): exclusions, platform bindings and versions, folder structure, scan priorities and EmulatorJS settings.
 It's mounted read-only, so changes made in RomM's Library Management don't persist past a restart; change the values instead.

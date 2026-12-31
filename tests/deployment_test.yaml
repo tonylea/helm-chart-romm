@@ -96,6 +96,44 @@ tests:
             name: SCAN_WORKERS
             value: "2"
 
+  - it: passes the env of a values file as written, large numbers without an exponent
+    values:
+      - values/env.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[8]
+          value:
+            name: ENABLE_SCHEDULED_RESCAN
+            value: "true"
+      - equal:
+          path: spec.template.spec.containers[0].env[9]
+          value:
+            name: LOGLEVEL
+            value: DEBUG
+      - equal:
+          path: spec.template.spec.containers[0].env[10]
+          value:
+            name: MAX_UPLOAD_BYTES
+            value: "1073741824"
+      - equal:
+          path: spec.template.spec.containers[0].env[11]
+          value:
+            name: SCAN_WORKERS
+            value: "2"
+      - equal:
+          path: spec.template.spec.containers[0].env[12]
+          value:
+            name: SCREENSCRAPER_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: romm-metadata
+                key: screenscraper-password
+      - equal:
+          path: spec.template.spec.containers[0].env[13]
+          value:
+            name: SESSION_MAX_AGE_SECONDS
+            value: "2592000"
+
   - it: passes every key of envFromSecret
     set:
       envFromSecret: romm-metadata
