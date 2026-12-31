@@ -114,6 +114,11 @@ The trade-off is that liveness won't notice a backend that hangs without exiting
 
 `library.volume` is any Kubernetes volume source, holding RomM's [folder structure](https://docs.romm.app/latest/getting-started/folder-structure/), for example `roms/{platform}` and `bios/{platform}`.
 RomM writes to it when ROMs are uploaded or deleted, so it's read-write unless `library.readOnly` is `true`.
+With no `library.volume`, the library is an `emptyDir`, and ROMs uploaded to it are lost when the pod is replaced.
+
+Uploads from the browser are staged in chunks on the `resources` volume, under `tmp/uploads`, before they're assembled into the library.
+An upload bigger than that volume's free space fails, so size `persistence.resources.size` for the largest ROM uploaded.
+Setting `ROMM_TMP_PATH` in `env` stages them there instead.
 
 Each `persistence` entry's `existingClaim` names a PersistentVolumeClaim made elsewhere, such as one on NFS, which the pod mounts; the chart then makes no claim for that volume, and `claimName`, `size`, `storageClassName`, `accessModes` and `resourcePolicy` are unused.
 `claimName` is only the name of the claim the chart makes.

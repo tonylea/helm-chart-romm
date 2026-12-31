@@ -67,6 +67,7 @@ readinessProbe:
 # Empty, the default, adds no annotation, and uninstalling the release deletes the claim and, with a Delete reclaim policy, its data.
 persistence:
   # /romm/resources: covers, screenshots and manuals fetched from the metadata sites.
+  # Uploads from the browser are staged here, under tmp/uploads, unless the env sets ROMM_TMP_PATH, so one bigger than its free space fails.
   resources:
     existingClaim: ""
     claimName: ""
@@ -97,6 +98,7 @@ persistence:
 # The ROM library, mounted at /romm/library: the folder holding roms/ and bios/.
 # volume is any Kubernetes volume source; empty uses an emptyDir.
 # RomM writes to it when ROMs are uploaded or deleted, so it's read-write unless readOnly is true.
+# With an empty volume, uploaded ROMs are lost when the pod is replaced.
 library:
   readOnly: false
   volume: {}
