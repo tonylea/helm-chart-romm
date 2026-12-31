@@ -6,16 +6,18 @@ on:
 
 jobs:
   release:
-    uses: tonylea/ci-templates/.github/workflows/versioning-common.yml@v1.3.1
+    uses: tonylea/ci-templates/.github/workflows/versioning-common.yml@v2.2.0
     permissions:
       contents: write
+    with:
+      release-types: feat|fix|perf|revert
     secrets:
       release-deploy-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
   publish:
     needs: [release]
     if: needs.release.outputs.version != ''
-    uses: tonylea/ci-templates/.github/workflows/versioning-helm.yml@v1.3.1
+    uses: tonylea/ci-templates/.github/workflows/versioning-helm.yml@v2.2.0
     permissions:
       contents: write
       pages: write
