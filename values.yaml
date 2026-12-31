@@ -63,6 +63,8 @@ readinessProbe:
 # Claims the chart owns, unless existingClaim names one made elsewhere, which is mounted instead and gets no claim from the chart.
 # Empty claimName names a claim <release>-<name>; an empty storageClassName uses the cluster's default class.
 # accessModes are those of the claim the chart makes; the pod stays at one replica whatever they are.
+# resourcePolicy keep puts helm.sh/resource-policy: keep on the claim, so Helm leaves it when the release no longer owns it.
+# Empty, the default, adds no annotation, and uninstalling the release deletes the claim and, with a Delete reclaim policy, its data.
 persistence:
   # /romm/resources: covers, screenshots and manuals fetched from the metadata sites.
   resources:
@@ -71,6 +73,7 @@ persistence:
     size: 10Gi
     storageClassName: ""
     accessModes: [ReadWriteOnce]
+    resourcePolicy: ""
   # /romm/assets: saves, save states and screenshots players upload.
   assets:
     existingClaim: ""
@@ -78,6 +81,7 @@ persistence:
     size: 10Gi
     storageClassName: ""
     accessModes: [ReadWriteOnce]
+    resourcePolicy: ""
   # /redis-data: the built-in Valkey's snapshot of logins, queued and running tasks, and downloaded metadata such as LaunchBox's.
   # RomM fetches the metadata again with its scheduled or a manually started update.
   # When enabled is false it's an emptyDir that goes with the pod, and existingClaim can't be set.
@@ -88,6 +92,7 @@ persistence:
     size: 1Gi
     storageClassName: ""
     accessModes: [ReadWriteOnce]
+    resourcePolicy: ""
 
 # The ROM library, mounted at /romm/library: the folder holding roms/ and bios/.
 # volume is any Kubernetes volume source; empty uses an emptyDir.

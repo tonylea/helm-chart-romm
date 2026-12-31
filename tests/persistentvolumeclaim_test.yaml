@@ -172,3 +172,38 @@ tests:
           path: spec.accessModes
           value: [ReadWriteOnce, ReadOnlyMany]
         documentIndex: 0
+
+  - it: annotates no claim by default, so uninstalling deletes them
+    asserts:
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 0
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 1
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 2
+
+  - it: keeps only the claim whose resourcePolicy is keep
+    set:
+      persistence.assets.resourcePolicy: keep
+    asserts:
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/resource-policy: keep
+        documentIndex: 1
+      - notExists:
+          path: metadata.annotations
+        documentIndex: 2
+
+  - it: fails on a resourcePolicy other than keep
+    set:
+      persistence.resources.resourcePolicy: retain
+    asserts:
+      - failedTemplate:
+          errorMessage: persistence.resources.resourcePolicy must be empty or keep, not retain

@@ -49,17 +49,20 @@ RomM exposes no Prometheus metrics, so the chart has no `ServiceMonitor` or dash
 | `persistence.resources.size` | `10Gi` |
 | `persistence.resources.storageClassName` | the cluster's default class |
 | `persistence.resources.accessModes` | `[ReadWriteOnce]` |
+| `persistence.resources.resourcePolicy` | none |
 | `persistence.assets.existingClaim` | none |
 | `persistence.assets.claimName` | `<release>-assets` |
 | `persistence.assets.size` | `10Gi` |
 | `persistence.assets.storageClassName` | the cluster's default class |
 | `persistence.assets.accessModes` | `[ReadWriteOnce]` |
+| `persistence.assets.resourcePolicy` | none |
 | `persistence.redisData.enabled` | `true` |
 | `persistence.redisData.existingClaim` | none |
 | `persistence.redisData.claimName` | `<release>-redis-data` |
 | `persistence.redisData.size` | `1Gi` |
 | `persistence.redisData.storageClassName` | the cluster's default class |
 | `persistence.redisData.accessModes` | `[ReadWriteOnce]` |
+| `persistence.redisData.resourcePolicy` | none |
 | `library.readOnly` | `false` |
 | `library.volume` | an `emptyDir` |
 | `podSecurityContext` | none |
@@ -112,8 +115,18 @@ The trade-off is that liveness won't notice a backend that hangs without exiting
 `library.volume` is any Kubernetes volume source, holding RomM's [folder structure](https://docs.romm.app/latest/getting-started/folder-structure/), for example `roms/{platform}` and `bios/{platform}`.
 RomM writes to it when ROMs are uploaded or deleted, so it's read-write unless `library.readOnly` is `true`.
 
-Each `persistence` entry's `existingClaim` names a PersistentVolumeClaim made elsewhere, such as one on NFS, which the pod mounts; the chart then makes no claim for that volume, and `claimName`, `size`, `storageClassName` and `accessModes` are unused.
+Each `persistence` entry's `existingClaim` names a PersistentVolumeClaim made elsewhere, such as one on NFS, which the pod mounts; the chart then makes no claim for that volume, and `claimName`, `size`, `storageClassName`, `accessModes` and `resourcePolicy` are unused.
 `claimName` is only the name of the claim the chart makes.
+
+`persistence.<volume>.resourcePolicy` is empty by default, or `keep`, which puts `helm.sh/resource-policy: keep` on the claim the chart makes.
+With it empty the claim goes with the release, so these all delete the chart's claim and, with a `Delete` reclaim policy on its storage class, the data in it:
+
+- Uninstalling the release.
+- Changing `claimName`, which makes a new claim and drops the old one.
+- Setting `existingClaim`, which stops the chart making its claim.
+
+`keep` has to be applied in an upgrade before the one that changes `claimName` or sets `existingClaim`; applied in the same upgrade, the claim is already no longer the release's to keep.
+A kept claim is left behind by an uninstall, and has to be deleted by hand.
 
 `persistence.redisData.enabled: false` makes `/redis-data` an `emptyDir` and the chart makes no claim for it; the volume goes with the pod, so what the Valkey holds is lost whenever the pod is replaced:
 
